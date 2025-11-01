@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>RNN Animation</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background-color: #f0f3f8;
+      padding: 20px;
+    }
+    .container {
+      max-width: 900px;
+      margin: auto;
+      background: #fff;
+      border-radius: 12px;
+      padding: 25px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    h2 {
+      text-align: center;
+      margin-bottom: 30px;
+      color: #34495e;
+    }
+    .controls {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    button {
+      margin: 0 10px;
+      padding: 10px 20px;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      background-color: #2980b9;
+      color: white;
+      cursor: pointer;
+    }
+    button:disabled {
+      background-color: #bdc3c7;
+    }
+    .rnn-step {
+      margin-top: 30px;
+      background: #ecf0f1;
+      border-radius: 8px;
+      padding: 20px;
+      font-family: monospace;
+    }
+    .highlight {
+      color: #e74c3c;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>🔄 RNN Step-by-Step Animation</h2>
+
+    <div class="controls">
+      <button onclick="resetAnim()">⏹ Reset</button>
+      <button onclick="prevStep()" id="prevBtn">⬅ Step Back</button>
+      <button onclick="playAnim()" id="playBtn">▶ Play</button>
+      <button onclick="pauseAnim()" id="pauseBtn" disabled>⏸ Pause</button>
+      <button onclick="nextStep()" id="nextBtn">➡ Step Forward</button>
+    </div>
+
+    <div id="stepDisplay" class="rnn-step">
+      Click "Play" or "Step Forward" to begin the animation.
+    </div>
+  </div>
+
+  <script>
+    const inputs = [0.4, 0.2, 0.1];
+    const W_x = 1.0;
+    const W_h = 0.9;
+    const W_y = 1.5;
+
+    let h_prev = 0;
+    let currentStep = 0;
+    let animationInterval = null;
+    const stepDisplay = document.getElementById('stepDisplay');
+
+    const steps = [];
+
+    function computeSteps() {
+      let h_t = 0;
+      h_prev = 0;
+      steps.length = 0;
+
+      for (let t = 0; t < inputs.length; t++) {
+        const x = inputs[t];
+        const Wx_xt = W_x * x;
+        const Wh_ht = W_h * h_prev;
+        const sum = Wx_xt + Wh_ht;
+        h_t = Math.tanh(sum);
+        const y_t = W_y * h_t;
+
+        steps.push({
+          t: t + 1,
+          x: x.toFixed(2),
+          h_prev: h_prev.toFixed(3),
+          Wx_xt: Wx_xt.toFixed(3),
+          Wh_ht: Wh_ht.toFixed(3),
+          sum: sum.toFixed(3),
+          h_t: h_t.toFixed(3),
+          y_t: y_t.toFixed(3)
+        });
+
+        h_prev = h_t;
+      }
+    }
+
+    function displayStep(stepIndex) {
+      if (stepIndex < 0 || stepIndex >= steps.length) {
+        return;
+      }
+      const s = steps[stepIndex];
+      stepDisplay.innerHTML = `
+        <div>🕒 Time Step <span class="highlight">${s.t}</span></div><br>
+        Input x${s.t} = ${s.x}<br>
+        h${s.t - 1} = ${s.h_prev}<br>
+        Wₓ·x${s.t} = ${s.Wx_xt}<br>
+        Wₕ·h${s.t - 1} = ${s.Wh_ht}<br>
+        sum = ${s.sum}<br>
+        h${s.t} = tanh(sum) = <span class="highlight">${s.h_t}</span><br>
+        y${s.t} = Wᵧ·h${s.t} = <span class="highlight">${s.y_t}</span>
+      `;
+    }
+
+    function playAnim() {
+      document.getElementById("playBtn").disabled = true;
+      document.getElementById("pauseBtn").disabled = false;
+      animationInterval = setInterval(() => {
+        if (currentStep >= steps.length) {
+          pauseAnim();
+          return;
+        }
+        displayStep(currentStep++);
+      }, 1500);
+    }
+
+    function pauseAnim() {
+      document.getElementById("playBtn").disabled = false;
+      document.getElementById("pauseBtn").disabled = true;
+      clearInterval(animationInterval);
+    }
+
+    function nextStep() {
+      if (currentStep < steps.length) {
+        displayStep(currentStep++);
+      }
+    }
+
+    function prevStep() {
+      if (currentStep > 1) {
+        currentStep -= 2;
+        displayStep(currentStep++);
+      } else if (currentStep === 1) {
+        currentStep = 0;
+        stepDisplay.innerHTML = `Ready to animate.`;
+      }
+    }
+
+    function resetAnim() {
+      pauseAnim();
+      currentStep = 0;
+      stepDisplay.innerHTML = `Click "Play" or "Step Forward" to begin the animation.`;
+    }
+
+    computeSteps();
+  </script>
+</body>
+</html>
